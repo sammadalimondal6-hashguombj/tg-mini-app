@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reward Load</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#f3f6ff);--card:var(--tg-theme-secondary-bg-color,#fff);--text:var(--tg-theme-text-color,#14213d);--hint:var(--tg-theme-hint-color,#6b7590);--btn:var(--tg-theme-button-color,#3457e8);--on:var(--tg-theme-button-text-color,#fff)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:460px;padding:20px 16px;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Sans Bengali",sans-serif}
+h1{font-size:20px;margin:0}
+#points{font-size:48px;font-weight:800;margin:12px 0 4px}
+.bar{height:18px;border-radius:9px;background:var(--card);overflow:hidden}
+#fill{height:100%;width:0;background:repeating-linear-gradient(45deg,var(--btn) 0 10px,#22b8a0 10px 20px);transition:width .6s}
+p{color:var(--hint);margin:8px 0}
+section{background:var(--card);border-radius:14px;padding:14px;margin-top:14px}
+h2{font-size:16px;margin:0}
+button{width:100%;padding:13px;margin-top:8px;border:0;border-radius:10px;background:var(--btn);color:var(--on);font:600 15px inherit}
+button:disabled{opacity:.5}
+#msg{text-align:center;min-height:22px}
+</style>
+</head>
+<body>
+<h1>Reward Load</h1>
+<p id="name">লোড হচ্ছে…</p>
+<div id="points">0</div>
+<div class="bar"><div id="fill"></div></div>
+<p id="next"></p>
+<p id="msg" role="status"></p>
+<section><h2>ডেইলি চেক-ইন</h2><p>প্রতিদিন ১০ পয়েন্ট</p><button id="daily" disabled>চেক-ইন করুন</button></section>
+<section><h2>নতুন টাস্ক</h2><p>আমাদের চ্যানেলে যোগ দিন, ৫০ পয়েন্ট নিন</p>
+<button id="join">চ্যানেল খুলুন</button><button id="verify" disabled>যোগ দিয়েছি, যাচাই করুন</button></section>
+<section><h2>বন্ধুকে রেফার করুন</h2><p id="refs">প্রতি নতুন বন্ধুর জন্য ১০০ পয়েন্ট</p><button id="share" disabled>বন্ধুকে পাঠান</button></section>
+<script>
+// এই ৩টি লাইন নিজের মতো বদলান
+const API = "https://YOUR-WORKER.workers.dev";
+const BOT = "YOUR_BOT_USERNAME";
+const CHANNEL = "YOUR_CHANNEL_USERNAME";
+
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+const $ = id => document.getElementById(id);
+let me;
+
+async function call(action) {
+  $("msg").textContent = "অপেক্ষা করুন…";
+  try {
+    const r = await fetch(API, {method: "POST", body: JSON.stringify({initData: tg.initData, action})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    me = d;
+    $("msg").textContent = d.message || "";
+    $("name").textContent = "স্বাগতম, " + d.name;
+    $("points").textContent = d.points;
+    $("fill").style.width = (d.points % 500) / 5 + "%";
+    $("next").textContent = "পরের লেভেলে যেতে আর " + (500 - d.points % 500) + " পয়েন্ট";
+    $("refs").textContent = "রেফার করেছেন " + d.refs + " জন। প্রতি নতুন বন্ধুর জন্য ১০০ পয়েন্ট";
+    $("daily").disabled = d.dailyDone;
+    $("verify").disabled = d.taskDone;
+    $("share").disabled = false;
+  } catch (e) {
+    $("msg").textContent = "সমস্যা: " + e.message;
+  }
+}
+$("daily").onclick = () => call("daily");
+$("verify").onclick = () => call("task");
+$("join").onclick = () => tg.openTelegramLink("https://t.me/" + CHANNEL);
+$("share").onclick = () => {
+  const link = "https://t.me/" + BOT + "?startapp=" + me.id;
+  tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("Reward Load-এ যোগ দিন"));
+};
+call("load");
+</script>
+</body>
+</html>
